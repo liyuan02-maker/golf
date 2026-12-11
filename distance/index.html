@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高爾夫量距離</title>
+<meta name="theme-color" content="#1f5e3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="量距離">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--g:#1f5e3b;--g2:#2e7d4f;--lime:#9be37a;--bg:#f4f1e8;--card:#fff;--ink:#1d2a22;--mute:#6b7a70;--line:#e7e3d6;--red:#c0392b;--blue:#1e6fb8;--gold:#c9a227;--chip:#e7e3d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101814;--card:#18231d;--ink:#e8efe9;--mute:#93a399;--line:#2a3830;--chip:#26332b}}
+:root[data-theme="dark"]{--bg:#101814;--card:#18231d;--ink:#e8efe9;--mute:#93a399;--line:#2a3830;--chip:#26332b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+header{background:var(--g);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{margin:0;font-size:18px;font-weight:700}
+header small{opacity:.8;font-size:13px}
+.gear{border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;width:42px;height:42px;font-size:20px;flex:none}
+main{padding:12px 16px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.btn{display:block;border:0;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:700;background:var(--g2);color:#fff;width:100%;margin-top:12px}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:0}
+.row{display:flex;gap:8px;align-items:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:14px 0;font-size:15px;color:var(--mute)}
+nav button.on{color:var(--g2);font-weight:800}
+.holebar{display:flex;align-items:center;justify-content:space-between}
+.holebar .num{font-size:32px;font-weight:800;color:var(--g2)}
+.holebar .meta{text-align:center;color:var(--mute);font-size:14px}
+.arrow{width:54px;height:54px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);font-size:26px}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+.seg button.on{background:var(--g2);color:#fff;border-color:var(--g2)}
+.stepper{display:flex;align-items:center;gap:12px;margin-top:14px}
+.stepper button{width:64px;height:64px;border-radius:16px;border:0;background:var(--chip);color:var(--ink);font-size:30px;font-weight:700}
+.stepper .val{flex:1;text-align:center;font-size:48px;font-weight:800;line-height:1}
+.tagline{text-align:center;min-height:22px;margin-top:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:20px;color:#fff}
+.t-e{background:var(--gold)}.t-b{background:var(--red)}.t-p{background:var(--g2)}.t-o{background:var(--blue)}.t-d{background:#24476b}
+.tot{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:10px}
+.gps{background:#14352a;color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.gps .big{font-size:56px;font-weight:800;color:var(--lime);text-align:center;line-height:1.05}
+.gps .big small{font-size:18px;color:#fff;opacity:.8}
+.gps .sub{text-align:center;font-size:13px;opacity:.75;margin-top:4px}
+.gps .btn{background:rgba(255,255,255,.14);color:#fff}
+.gps .btn.hi{background:var(--lime);color:#14352a;font-size:19px;padding:18px}
+.gps .err{color:#ffb4a8;font-size:13px;margin-top:8px}
+.shots{margin-top:12px;border-top:1px solid rgba(255,255,255,.15);padding-top:8px;font-size:14px}
+.shots div{display:flex;justify-content:space-between;padding:5px 0}
+.shots b{color:var(--lime)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:100%}
+th,td{padding:7px 5px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+td.nm,th.nm{text-align:left}
+td.sub{font-weight:800}
+.sc{display:inline-block;min-width:24px;line-height:22px}
+.sc.birdie{border:1.5px solid var(--red);border-radius:50%;color:var(--red)}
+.sc.eagle{border:3px double var(--red);border-radius:50%;color:var(--red)}
+.sc.bogey{border:1.5px solid var(--blue);color:var(--blue)}
+.sc.dbl{border:3px double var(--blue);color:var(--blue)}
+.club{border-top:1px solid var(--line);padding:12px 0}
+.club:first-of-type{border-top:0}
+.club .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.club .avg{font-size:26px;font-weight:800;color:var(--g2)}
+.club .avg span{font-size:13px;color:var(--mute);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:0;background:var(--chip);color:var(--ink);border-radius:20px;padding:6px 11px;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.5}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.modal.show{display:flex}
+.modal .card{max-width:380px;width:100%;max-height:85vh;overflow:auto}
+.gps .seg.wind button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2);font-size:13px;padding:8px 2px}
+.gps .seg.wind button.on{background:var(--lime);color:#14352a}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.grid2 .btn{margin:0;padding:14px 6px;font-size:16px}
+</style>
+</head>
+<body>
+<header><div><h1>⛳ 高爾夫量距離</h1><small id="sub"></small></div></header>
+<main id="app"></main>
+<nav>
+  <button data-v="measure">量距離</button>
+  <button data-v="bag">球桿距離</button>
+</nav>
+<div id="ver" style="text-align:center;font-size:12px;color:var(--mute);padding:4px 0 12px">版本 12・12/12 05:50 更新</div>
+<div class="modal" id="modal"><div class="card" id="mb"></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CLUBS=['一號木','3 號木','5 號木','4 號混血','5 號鐵','6 號鐵','7 號鐵','8 號鐵','9 號鐵','PW','50° 挖起桿','56° 沙坑桿','60° 挖起桿'];
+const toYd=m=>Math.round(m/0.9144);
+const today=()=>new Date().toLocaleDateString('zh-TW');
+
+// ---------- 資料 ----------
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let SHOTS=LS.get('golf3-shots')||{};   // id -> {id,club,d,t,date}
+let BAG=LS.get('golf3-bag')||CLUBS.slice();
+let PEND=LS.get('golf3-pending');
+let view='measure',DB=null,pendingSync=new Set(),pendingDel=new Set(),bagDirty=false,syncT=null;
+function saveLocal(){LS.set('golf3-shots',SHOTS);LS.set('golf3-bag',BAG);LS.set('golf3-pending',PEND)}
+function queue(){saveLocal();clearTimeout(syncT);syncT=setTimeout(sync,1200)}
+async function sync(){
+  if(!DB)return;
+  for(const id of [...pendingSync]){try{await DB.collection('shots').doc(id).set({...SHOTS[id]});pendingSync.delete(id)}catch(e){}}
+  for(const id of [...pendingDel]){try{await DB.collection('shots').doc(id).delete();pendingDel.delete(id)}catch(e){}}
+  if(bagDirty){try{await DB.doc('settings/bag').set({clubs:BAG});bagDirty=false}catch(e){}}
+}
+(async()=>{
+  try{DB=await window.claude?.use?.('db')}catch(e){DB=null}
+  if(!DB)return;
+  try{
+    const q=await DB.collection('shots').get();
+    if(q.metadata&&q.metadata.fromCache&&!q.docs.length)return;
+    let ch=false;
+    q.docs.forEach(s=>{const d=s.data();if(d&&d.id&&!SHOTS[d.id]){SHOTS[d.id]={...d};ch=true}});
+    Object.keys(SHOTS).forEach(id=>{if(!q.docs.some(s=>s.id===id))pendingSync.add(id)});
+    const b=await DB.doc('settings/bag').get();
+    if(b.exists&&Array.isArray(b.data().clubs)&&!LS.get('golf3-bag')){BAG=b.data().clubs.slice();ch=true}
+    saveLocal();if(ch)render();if(pendingSync.size)sync();
+  }catch(e){}
+})();
+function addShot(club,d,extra){const id='s'+Date.now();SHOTS[id]={id,club,d,t:Date.now(),date:today(),...(extra||{})};pendingSync.add(id);queue()}
+function delShot(id){delete SHOTS[id];pendingSync.delete(id);pendingDel.add(id);queue()}
+function clubStat(name){
+  const s=Object.values(SHOTS).filter(x=>x.club===name).sort((a,b)=>a.t-b.t);
+  if(!s.length)return{n:0};
+  const last=s.slice(-20),ds=last.map(x=>x.d),as=last.map(x=>x.adj??x.d),mean=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+  return{n:s.length,raw:mean(ds),avg:mean(as),min:Math.min(...ds),max:Math.max(...ds),list:s};
+}
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const n=Object.values(SHOTS).filter(s=>s.date===today()).length;
+  $('#sub').textContent=today()+(n?'・今天量了 '+n+' 桿':'');
+  view==='bag'?renderBag():renderMeasure();
+}
+
+// ---------- GPS 量距離 ----------
+const IN_FRAME=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+const G={blocked:false,id:null,pos:null,acc:null,err:null,last:0,lock:null};
+function distM(a,b){const R=6371000,rad=x=>x*Math.PI/180;const dLa=rad(b.lat-a.lat),dLo=rad(b.lon-a.lon);const x=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function wake(){try{navigator.wakeLock?.request('screen').then(l=>G.lock=l).catch(()=>{})}catch(e){}}
+function startWatch(){
+  if(G.id!=null)return;
+  if(!('geolocation' in navigator)){G.err='這支手機不支援定位。';renderMeasure();return}
+  try{G.id=navigator.geolocation.watchPosition(p=>{
+      G.pos={lat:p.coords.latitude,lon:p.coords.longitude};G.acc=Math.round(p.coords.accuracy);G.err=null;G.blocked=false;
+      if(PEND&&!PEND.start){PEND.start={...G.pos};saveLocal();startWx()}
+      if(Date.now()-G.last>1500){G.last=Date.now();if(view==='measure')renderMeasure()}},
+    e=>{G.blocked=e.code===1;G.err=e.code===1?(IN_FRAME?'Claude 的頁面擋住了定位，請按下面的按鈕，用 Safari 直接開這個量距離網頁。':'沒有定位權限。請到「設定 › 隱私權與安全性 › 定位服務 › Safari 網站」改成「使用 App 期間」，再重新整理這一頁。'):'暫時抓不到 GPS 訊號，請到空曠一點的地方再試。';if(view==='measure')renderMeasure()},
+    {enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){G.blocked=true;G.err='這個頁面不能使用定位。'}
+  setTimeout(()=>{if(!G.pos&&!G.err){G.blocked=IN_FRAME;G.err=IN_FRAME?'定位一直沒有回應，可能是 Claude 的頁面擋住了。請按下面的按鈕，用 Safari 直接開這個量距離網頁。':'定位一直沒有回應，請確認手機的定位服務有打開。';if(view==='measure')renderMeasure()}},8000);
+  wake();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G.id!=null)wake()});
+if(PEND)startWatch();
+
+// ---------- 天氣與換算 ----------
+const DIRS=['北','東北','東','東南','南','西南','西','西北'];
+const dirName=deg=>DIRS[Math.round(((deg%360)+360)%360/45)%8]+'風';
+async function getWx(p){
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`;
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
+    const j=await(await fetch(u,{signal:ctl.signal})).json();
+    const c=j.current;if(c==null||c.wind_speed_10m==null)return null;
+    return{spd:+c.wind_speed_10m,dir:+c.wind_direction_10m,temp:+c.temperature_2m};
+  }catch(e){return null}
+}
+function bearing(a,b){const r=x=>x*Math.PI/180;const y=Math.sin(r(b.lon-a.lon))*Math.cos(r(b.lat));const x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lon-a.lon));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+const MANUAL=[[0,'無風'],[3,'逆風・弱'],[6,'逆風・強'],[-3,'順風・弱'],[-6,'順風・強']];
+// 逆風每 1 mph 約少 1%、順風每 1 mph 約多 0.5%；氣溫以 21°C 為準，每差 5.6°C（10°F）約差 1%
+function normalize(d,head,temp){
+  const mph=Math.abs(head)*2.237;
+  let eff=head>0?-0.01*mph:0.005*mph;eff=Math.max(-0.3,Math.min(0.2,eff));
+  const tf=temp==null?1:1+0.001*((temp*9/5+32)-70);
+  return Math.round(d/((1+eff)*tf));
+}
+function windText(w,head,manual){
+  if(manual!=null){const m=MANUAL.find(x=>x[0]===manual);return '手動：'+(m?m[1]:'')}
+  if(!w)return '沒抓到天氣資料';
+  let rel='';if(head!=null){rel=Math.abs(head)<0.5?'・幾乎沒影響':head>0?`・逆風 ${head.toFixed(1)} m/s`:`・順風 ${(-head).toFixed(1)} m/s`}
+  return `${dirName(w.dir)} ${w.spd.toFixed(1)} m/s・${Math.round(w.temp)}°C${rel}`;
+}
+
+function startWx(){const p=PEND;if(!p||!p.start)return;getWx(p.start).then(w=>{if(PEND===p){p.wx=w;p.wxTried=true;saveLocal();if(view==='measure')renderMeasure()}})}
+
+function renderMeasure(){
+  let html='<div class="gps">';
+  if(PEND){
+    const live=G.pos&&PEND.start?toYd(distM(PEND.start,G.pos)):null;
+    html+=`<div class="sub">正在量 <b style="color:#fff;font-size:16px">${esc(PEND.club)}</b></div>
+      <div class="big" style="margin-top:6px">${live??'—'} <small>碼</small></div>
+      <div class="sub">${G.pos&&PEND.start?`走到球的位置後按下面按鈕・GPS 誤差約 ±${toYd(G.acc)} 碼`:G.err?'沒有抓到 GPS':'正在抓 GPS 訊號⋯（最多等 8 秒）'}</div>
+      <div class="sub" style="margin-top:10px">🌬 ${PEND.wx?windText(PEND.wx):PEND.wxTried?'沒抓到天氣資料，這一桿只記實際距離':PEND.start?'正在抓當地天氣⋯':'等 GPS 定位後才會抓天氣'}</div>
+      <button class="btn hi" id="land" ${G.pos&&PEND.start?'':'disabled style="opacity:.5"'}>📍 到球的位置了，記錄</button>
+      <button class="btn" id="cancel">取消這一桿</button>`;
+  }else{
+    html+=`<b style="font-size:17px">📏 量這一桿打多遠</b>
+      <div class="sub" style="text-align:left;margin-top:6px">準備打的時候按一下，選球桿；打完走到球旁邊再按一次，就會算出碼數。</div>
+      <button class="btn hi" id="startShot">📍 我在擊球位置</button>`;
+  }
+  if(G.err)html+=`<div class="err">${esc(G.err)}</div>`;
+  if(G.blocked&&IN_FRAME)html+=`<button class="btn" id="openTop">🧭 用 Safari 直接開啟</button><div class="sub" id="openHint"></div>`;
+  html+='</div>';
+  const td=Object.values(SHOTS).filter(s=>s.date===today()).sort((a,b)=>b.t-a.t);
+  html+=`<div class="card"><b>今天的紀錄</b>${td.length?td.map(s=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);margin-top:6px">
+      <span>${esc(s.club)}<br><small style="color:var(--mute)">${new Date(s.t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}</small></span>
+      <span class="row"><span style="text-align:right"><b style="font-size:22px;color:var(--g2)">${s.d} 碼</b>${s.adj!=null?`<br><small style="color:var(--mute)">無風約 ${s.adj}</small>`:''}</span><button class="btn sm ghost" data-del="${s.id}">✕</button></span></div>`).join(''):'<div class="hint">還沒有紀錄。</div>'}</div>`;
+  $('#app').innerHTML=html;
+  const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  on('startShot',()=>{startWatch();pickClub()});
+  on('openTop',()=>{let w=null;try{w=window.open(location.href,'_blank')}catch(e){}
+    if(!w){const h=document.getElementById('openHint');if(h)h.innerHTML='沒辦法自動打開。請長按複製這個網址，貼到 Safari 開啟：<br><input readonly value="'+esc(location.href)+'" style="margin-top:6px;font-size:12px" onclick="this.select()">'}});
+  on('cancel',()=>confirmBox('取消這一桿的測量？',()=>{PEND=null;saveLocal();renderMeasure()}));
+  on('land',()=>{
+    if(!G.pos||!PEND.start)return;const d=toYd(distM(PEND.start,G.pos));
+    if(d<1||d>450){$('#mb').innerHTML=`<div>量到 ${d} 碼，看起來不太對（GPS 可能跳掉了）。要存下來嗎？</div><div class="row"><button class="btn ghost" id="mNo">不要</button><button class="btn" id="mYes">還是存</button></div>`;
+      $('#modal').classList.add('show');$('#mNo').onclick=()=>{$('#modal').classList.remove('show');PEND=null;saveLocal();render()};$('#mYes').onclick=()=>{$('#modal').classList.remove('show');finish(d)};return}
+    finish(d);
+  });
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmBox('刪除這一筆紀錄？',()=>{delShot(b.dataset.del);render()}));
+}
+function finish(d){
+  const club=PEND.club,end={...G.pos},w=PEND.wx,manual=PEND.manual;
+  let head=null;
+  if(manual!=null)head=manual;
+  else if(w){const b=bearing(PEND.start,end);head=w.spd*Math.cos((w.dir-b)*Math.PI/180)}
+  const adj=head==null&&!w?null:normalize(d,head||0,w?w.temp:null);
+  addShot(club,d,{adj,head:head==null?null:Math.round(head*10)/10,wx:w,manual});PEND=null;saveLocal();
+  $('#mb').innerHTML=`<div style="text-align:center"><div style="color:var(--mute)">${esc(club)}</div><div style="font-size:44px;font-weight:800;color:var(--g2)">${d} 碼</div>
+    ${adj!=null?`<div style="font-size:15px">無風標準距離約 <b style="font-size:22px">${adj}</b> 碼</div><div class="hint" style="margin-top:4px">🌬 ${esc(windText(w,head,manual))}</div>`:'<div class="hint">沒有天氣資料，只記實際距離</div>'}
+    <div style="color:var(--mute);font-size:14px;margin-top:6px">已記錄</div></div>
+    <button class="btn" id="nextShot">📍 從這裡打下一桿</button><button class="btn ghost" id="mOk">好</button>`;
+  $('#modal').classList.add('show');
+  $('#mOk').onclick=()=>{$('#modal').classList.remove('show');render()};
+  $('#nextShot').onclick=()=>{$('#modal').classList.remove('show');render();pickClub(end)};
+}
+function pickClub(startPos){
+  $('#mb').innerHTML=`<b>這一桿用哪支球桿？</b>
+    <div class="hint" style="margin-top:4px">選好之後就從這裡開始量。</div>
+    <div class="grid2">${BAG.map((c,i)=>`<button class="btn ghost" data-c="${i}">${esc(c)}</button>`).join('')}</div>
+    <button class="btn ghost" id="mNo" style="margin-top:10px">取消</button>`;
+  $('#modal').classList.add('show');
+  $('#mNo').onclick=()=>$('#modal').classList.remove('show');
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    const club=BAG[+b.dataset.c];$('#modal').classList.remove('show');
+    PEND={club,start:startPos||(G.pos?{...G.pos}:null),t:Date.now(),wx:null};saveLocal();renderMeasure();
+    if(PEND.start)startWx();
+  });
+}
+
+// ---------- 球桿距離 ----------
+let openClub=null;
+function renderBag(){
+  const rows=BAG.map(c=>({c,s:clubStat(c)}));
+  $('#app').innerHTML=`<div class="card"><b>我的球桿距離</b><div class="hint" style="margin-top:4px">大數字是「無風標準距離」的平均（扣掉風和氣溫的影響），以最近 20 次計算；小字是實際量到的平均。點一下球桿可以看每一次的紀錄。</div>
+    ${rows.map(({c,s})=>`<div class="club"><div class="top" data-oc="${esc(c)}">
+      <div><b>${esc(c)}</b><br><small style="color:var(--mute)">${s.n?`${s.n} 次・實際平均 ${s.raw} 碼（${s.min}–${s.max}）`:'還沒有紀錄'}</small></div>
+      <div class="avg">${s.n?s.avg:'—'} <span>碼</span></div></div>
+      ${openClub===c?`<div class="chips">${s.n?s.list.slice().reverse().map(x=>`<button data-del="${x.id}">${x.d}${x.adj!=null?'→'+x.adj:''} 碼 <small style="color:var(--mute)">${esc(x.date)}</small> ✕</button>`).join(''):''}</div>
+        <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-rm="${esc(c)}" style="color:var(--red)">從球袋移除</button></div>`:''}
+    </div>`).join('')}</div>
+  <div class="card"><b>新增球桿</b><div class="row" style="margin-top:8px"><input id="newClub" placeholder="例如：3 號混血"><button class="btn sm" id="add" style="padding:12px 16px">加入</button></div></div>`;
+  document.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{openClub=openClub===b.dataset.oc?null:b.dataset.oc;renderBag()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmBox('刪除這一筆距離紀錄？',()=>{delShot(b.dataset.del);render()}));
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>confirmBox('從球袋移除這支桿？（過去的紀錄會保留）',()=>{BAG=BAG.filter(x=>x!==b.dataset.rm);openClub=null;bagDirty=true;queue();renderBag()}));
+  $('#add').onclick=()=>{const n=$('#newClub').value.trim();if(!n||BAG.includes(n))return;BAG.push(n);bagDirty=true;queue();renderBag()};
+}
+
+function confirmBox(msg,ok){
+  $('#mb').innerHTML=`<div>${esc(msg)}</div><div class="row"><button class="btn ghost" id="mNo">取消</button><button class="btn" id="mYes">確定</button></div>`;
+  $('#modal').classList.add('show');
+  $('#mNo').onclick=()=>$('#modal').classList.remove('show');
+  $('#mYes').onclick=()=>{$('#modal').classList.remove('show');ok()};
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();window.scrollTo(0,0)});
+render();
+
+</script>
+</body>
+</html>
