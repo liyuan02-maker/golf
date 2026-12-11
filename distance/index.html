@@ -71,6 +71,9 @@ td.sub{font-weight:800}
 .club{border-top:1px solid var(--line);padding:12px 0}
 .club:first-of-type{border-top:0}
 .club .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.club .drag{flex:none;width:40px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;touch-action:none;cursor:grab;margin-left:-6px}
+.club.dragging{background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:12px;position:relative;z-index:3}
+.club.moving{transition:transform .15s}
 .club .avg{font-size:26px;font-weight:800;color:var(--g2)}
 .club .avg span{font-size:13px;color:var(--mute);font-weight:400}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -92,7 +95,7 @@ td.sub{font-weight:800}
   <button data-v="measure">量距離</button>
   <button data-v="bag">球桿距離</button>
 </nav>
-<div id="ver" style="text-align:center;font-size:12px;color:var(--mute);padding:4px 0 12px">版本 12・12/12 05:50 更新</div>
+<div id="ver" style="text-align:center;font-size:12px;color:var(--mute);padding:4px 0 12px">版本 13・12/12 06:00 更新</div>
 <div class="modal" id="modal"><div class="card" id="mb"></div></div>
 
 <script>
@@ -265,10 +268,10 @@ function pickClub(startPos){
 let openClub=null;
 function renderBag(){
   const rows=BAG.map(c=>({c,s:clubStat(c)}));
-  $('#app').innerHTML=`<div class="card"><b>我的球桿距離</b><div class="hint" style="margin-top:4px">大數字是「無風標準距離」的平均（扣掉風和氣溫的影響），以最近 20 次計算；小字是實際量到的平均。點一下球桿可以看每一次的紀錄。</div>
-    ${rows.map(({c,s})=>`<div class="club"><div class="top" data-oc="${esc(c)}">
-      <div><b>${esc(c)}</b><br><small style="color:var(--mute)">${s.n?`${s.n} 次・實際平均 ${s.raw} 碼（${s.min}–${s.max}）`:'還沒有紀錄'}</small></div>
-      <div class="avg">${s.n?s.avg:'—'} <span>碼</span></div></div>
+  $('#app').innerHTML=`<div class="card"><b>我的球桿距離</b><div class="hint" style="margin-top:4px">大數字是「無風標準距離」的平均（扣掉風和氣溫的影響），以最近 20 次計算；小字是實際量到的平均。點一下球桿可以看每一次的紀錄；按住左邊的 ☰ 上下拖曳可以調整順序。</div>
+    ${rows.map(({c,s},i)=>`<div class="club" data-i="${i}"><div class="top"><button class="drag" data-drag="${i}" aria-label="拖曳排序">☰</button>
+      <div data-oc="${esc(c)}" style="flex:1"><b>${esc(c)}</b><br><small style="color:var(--mute)">${s.n?`${s.n} 次・實際平均 ${s.raw} 碼（${s.min}–${s.max}）`:'還沒有紀錄'}</small></div>
+      <div class="avg" data-oc="${esc(c)}">${s.n?s.avg:'—'} <span>碼</span></div></div>
       ${openClub===c?`<div class="chips">${s.n?s.list.slice().reverse().map(x=>`<button data-del="${x.id}">${x.d}${x.adj!=null?'→'+x.adj:''} 碼 <small style="color:var(--mute)">${esc(x.date)}</small> ✕</button>`).join(''):''}</div>
         <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-rm="${esc(c)}" style="color:var(--red)">從球袋移除</button></div>`:''}
     </div>`).join('')}</div>
@@ -277,6 +280,30 @@ function renderBag(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmBox('刪除這一筆距離紀錄？',()=>{delShot(b.dataset.del);render()}));
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>confirmBox('從球袋移除這支桿？（過去的紀錄會保留）',()=>{BAG=BAG.filter(x=>x!==b.dataset.rm);openClub=null;bagDirty=true;queue();renderBag()}));
   $('#add').onclick=()=>{const n=$('#newClub').value.trim();if(!n||BAG.includes(n))return;BAG.push(n);bagDirty=true;queue();renderBag()};
+  document.querySelectorAll('[data-drag]').forEach(h=>h.addEventListener('pointerdown',startDrag));
+}
+function startDrag(e){
+  e.preventDefault();
+  const h=e.currentTarget,row=h.closest('.club'),from=+h.dataset.drag;
+  const rows=[...document.querySelectorAll('.club')],rects=rows.map(r=>r.getBoundingClientRect());
+  const y0=e.clientY,hgt=rects[from].height;let to=from;
+  try{h.setPointerCapture(e.pointerId)}catch(_){}
+  row.classList.add('dragging');rows.forEach(r=>{if(r!==row)r.classList.add('moving')});
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  const move=ev=>{
+    const dy=ev.clientY-y0;row.style.transform=`translateY(${dy}px)`;
+    const mid=rects[from].top+rects[from].height/2+dy;
+    to=from;
+    for(let j=0;j<rows.length;j++){const m=rects[j].top+rects[j].height/2;if(j<from&&mid<m){to=j;break}}
+    for(let j=rows.length-1;j>from;j--){const m=rects[j].top+rects[j].height/2;if(mid>m){to=j;break}}
+    rows.forEach((r,j)=>{if(j===from)return;let t=0;if(from<to&&j>from&&j<=to)t=-hgt;if(to<from&&j>=to&&j<from)t=hgt;r.style.transform=t?`translateY(${t}px)`:''});
+  };
+  const end=()=>{
+    h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',end);h.removeEventListener('pointercancel',end);
+    if(to!==from){const [c]=BAG.splice(from,1);BAG.splice(to,0,c);bagDirty=true;queue()}
+    renderBag();
+  };
+  h.addEventListener('pointermove',move);h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
 }
 
 function confirmBox(msg,ok){
